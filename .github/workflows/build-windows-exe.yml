@@ -3,11 +3,17 @@ name: Build Windows StudyPlanner.exe
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,18 +22,27 @@ jobs:
       - run: npm install
       - run: npm run build
       - name: Package StudyPlanner.exe with Electron Builder
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           npm install --no-save electron electron-builder
-          npx electron-builder --win portable nsis \
-            --config.appId=com.studybuddy.planner \
-            --config.productName=StudyPlanner \
-            --config.directories.output=release \
-            --config.files[]="dist/**/*" \
-            --config.files[]="electron/**/*" \
-            --config.extraMetadata.main=electron/main.cjs \
-            --config.win.icon=electron/icon.png \
-            --config.win.artifactName="StudyPlanner.exe"
+          npx electron-builder --win --config electron/electron-builder.json
+      - name: Upload Release Assets (Direct .exe Download on GitHub Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Study Buddy Planner v1.0.${{ github.run_number }}
+          body: |
+            Direct Windows download—no Python, Node.js, or coding tools required:
+            - **StudyPlanner-Setup.exe**: Standard Windows installer (adds Start Menu & Desktop shortcut like Discord).
+            - **StudyPlanner.exe**: Portable single-file app (just double-click to launch).
+          make_latest: true
+          files: |
+            release/StudyPlanner.exe
+            release/StudyPlanner-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: StudyPlanner-Windows-Exe
-          path: release/*.exe
+          path: |
+            release/StudyPlanner.exe
+            release/StudyPlanner-Setup.exe

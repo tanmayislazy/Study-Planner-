@@ -18,15 +18,39 @@ const MIME_TYPES = {
 function startLocalStaticServer(distDir) {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const cleanUrl = (req.url || '/').split('?')[0];
-      let filePath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+
+      if (cleanUrl.startsWith('/api/')) {
+        res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(
+          JSON.stringify({
+            error:
+              'Running in standalone offline desktop mode. Use Quick Check, Study Tools, Revise Locally, Agent Map, and Test Lab directly.',
+            code: 'STANDALONE_OFFLINE',
+          })
+        );
+        return;
+      }
+
+      const safeRel = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
+      let filePath = path.join(distDir, safeRel);
+
+      if (!filePath.startsWith(distDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         filePath = path.join(distDir, 'index.html');
       }
+
       const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
+      fs.readFile(filePath, (err, content) => {
+        if (err) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        res.end(content);
+      });
     });
+
     server.listen(0, '127.0.0.1', () => {
       const address = server.address();
       resolve({ server, port: address.port });
