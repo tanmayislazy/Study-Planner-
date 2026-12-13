@@ -1,0 +1,33 @@
+name: Build Windows StudyPlanner.exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - name: Package StudyPlanner.exe with Electron Builder
+        run: |
+          npm install --no-save electron electron-builder
+          npx electron-builder --win portable nsis \
+            --config.appId=com.studybuddy.planner \
+            --config.productName=StudyPlanner \
+            --config.directories.output=release \
+            --config.files[]="dist/**/*" \
+            --config.files[]="electron/**/*" \
+            --config.extraMetadata.main=electron/main.cjs \
+            --config.win.icon=electron/icon.png \
+            --config.win.artifactName="StudyPlanner.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyPlanner-Windows-Exe
+          path: release/*.exe

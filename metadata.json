@@ -1,0 +1,6 @@
+{
+  "name": "Study Buddy Planner",
+  "description": "A multi-agent AI study planner for Grade 7 students that organizes homework, revision, sports practice, and family time while protecting wellbeing and sleep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
